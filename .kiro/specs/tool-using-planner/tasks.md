@@ -83,25 +83,25 @@
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Implement rider categorization and component optimization
-  - [ ] 6.1 Create rider categorization tool
+  - [x] 6.1 Create rider categorization tool
     - Implement rule-based classification logic for each rider category
     - Add LLM assistance for ambiguous cases
     - Define category-specific component priorities
     - _Requirements: 1A.1, 1A.2, 1A.3, 1A.4_
 
-  - [ ] 6.2 Write property tests for rider categorization
+  - [x] 6.2 Write property tests for rider categorization
     - **Property 29: Rider Category Classification**
     - **Validates: Requirements 1A.1**
     - **Property 30: User Category Precedence**
     - **Validates: Requirements 1A.2**
 
-  - [ ] 6.3 Create component optimizer tool
+  - [x] 6.3 Create component optimizer tool
     - Implement multi-criteria decision analysis with category-specific weighting
     - Add budget constraint handling and highest-impact component prioritization
     - Generate component scores and ranking explanations
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
 
-  - [ ] 6.4 Write property tests for component optimization
+  - [x] 6.4 Write property tests for component optimization
     - **Property 24: Efficiency Priority Component Selection**
     - **Validates: Requirements 6.1**
     - **Property 26: Weighted Scoring Consistency**

@@ -15,6 +15,22 @@ from .compatibility_checker import (
     CompatibleComponent
 )
 
+from .rider_categorization import (
+    RiderCategorizationTool,
+    RiderCategorizationInput,
+    RiderCategorizationOutput,
+    rider_categorization_tool
+)
+
+from .component_optimizer import (
+    ComponentOptimizerTool,
+    ComponentOptimizationInput,
+    ComponentOptimizationOutput,
+    ComponentScore,
+    ComponentRecommendation,
+    component_optimizer_tool
+)
+
 __all__ = [
     "CompatibilityChecker",
     "BatchCompatibilityChecker", 
@@ -27,5 +43,15 @@ __all__ = [
     "ComponentSearchInput",
     "ComponentSearchOutput",
     "CompatibilityResult",
-    "CompatibleComponent"
+    "CompatibleComponent",
+    "RiderCategorizationTool",
+    "RiderCategorizationInput", 
+    "RiderCategorizationOutput",
+    "rider_categorization_tool",
+    "ComponentOptimizerTool",
+    "ComponentOptimizationInput",
+    "ComponentOptimizationOutput",
+    "ComponentScore",
+    "ComponentRecommendation",
+    "component_optimizer_tool"
 ]
