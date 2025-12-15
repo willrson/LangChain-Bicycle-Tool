@@ -1,7 +1,7 @@
 """Bike specification models for complete bike builds."""
 
 from typing import Any, Dict, List, Optional, Tuple
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 
 from .components import Component
 
@@ -30,7 +30,8 @@ class BikeSpecification(BaseModel):
         description="Performance scores for different criteria"
     )
 
-    @validator('gear_ratios')
+    @field_validator('gear_ratios')
+    @classmethod
     def validate_gear_ratios(cls, v):
         """Ensure gear ratios are positive and sorted."""
         if not v:
@@ -40,7 +41,8 @@ class BikeSpecification(BaseModel):
                 raise ValueError("Gear ratios must be positive")
         return sorted(v)
 
-    @validator('cadence_table')
+    @field_validator('cadence_table')
+    @classmethod
     def validate_cadence_table(cls, v):
         """Ensure cadence table has valid structure."""
         if not v:
@@ -57,7 +59,8 @@ class BikeSpecification(BaseModel):
                     raise ValueError(f"Invalid cadence value: {cadence}")
         return v
 
-    @validator('reasoning')
+    @field_validator('reasoning')
+    @classmethod
     def validate_reasoning(cls, v):
         """Ensure reasoning is provided for key components."""
         required_components = ['frame', 'chainring', 'cassette', 'derailleur', 'wheels']
@@ -66,7 +69,8 @@ class BikeSpecification(BaseModel):
                 raise ValueError(f"Reasoning required for {component}")
         return v
 
-    @validator('performance_scores')
+    @field_validator('performance_scores')
+    @classmethod
     def validate_performance_scores(cls, v):
         """Ensure performance scores are within valid range."""
         for metric, score in v.items():

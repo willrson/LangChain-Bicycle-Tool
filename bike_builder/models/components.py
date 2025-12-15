@@ -3,7 +3,7 @@
 from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class ComponentCategory(Enum):
@@ -31,21 +31,24 @@ class Component(BaseModel):
     power_rating: Optional[float] = Field(None, description="Power rating in watts", ge=0)
     compatibility_ids: List[str] = Field(default_factory=list, description="Compatible component IDs")
 
-    @validator('id')
+    @field_validator('id')
+    @classmethod
     def validate_id(cls, v):
         """Ensure ID is not empty."""
         if not v or not v.strip():
             raise ValueError("Component ID cannot be empty")
         return v.strip()
 
-    @validator('name')
+    @field_validator('name')
+    @classmethod
     def validate_name(cls, v):
         """Ensure name is not empty."""
         if not v or not v.strip():
             raise ValueError("Component name cannot be empty")
         return v.strip()
 
-    @validator('manufacturer')
+    @field_validator('manufacturer')
+    @classmethod
     def validate_manufacturer(cls, v):
         """Ensure manufacturer is not empty."""
         if not v or not v.strip():
@@ -63,7 +66,8 @@ class UndocumentedCompatibility(BaseModel):
     reported_by: List[str] = Field(default_factory=list, description="Sources of compatibility reports")
     date_added: datetime = Field(default_factory=datetime.now, description="Date compatibility was added")
 
-    @validator('component_a_id', 'component_b_id')
+    @field_validator('component_a_id', 'component_b_id')
+    @classmethod
     def validate_component_ids(cls, v):
         """Ensure component IDs are not empty."""
         if not v or not v.strip():

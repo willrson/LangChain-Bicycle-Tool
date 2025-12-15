@@ -42,44 +42,44 @@
     - **Property 15: Undocumented Compatibility Fallback**
     - **Validates: Requirements 4.2**
 
-- [ ] 4. Implement calculation tools
-  - [ ] 4.1 Create gearing calculator tool
+- [x] 4. Implement calculation tools
+  - [x] 4.1 Create gearing calculator tool
     - Implement gear ratio calculations based on gradient, weight, and cadence
     - Add cassette selection logic with gear spacing optimization
     - Handle fallback when exact ratios are unavailable
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
 
-  - [ ] 4.2 Write property tests for gearing calculations
+  - [x] 4.2 Write property tests for gearing calculations
     - **Property 5: Gear Ratio Calculation Consistency**
     - **Validates: Requirements 2.2**
     - **Property 6: Cassette Selection Accuracy**
     - **Validates: Requirements 2.3**
 
-  - [ ] 4.3 Create cadence calculator tool
+  - [x] 4.3 Create cadence calculator tool
     - Implement cadence calculations using user-specified target speeds (kph)
     - Generate cadence tables showing RPM for each gear at each speed
     - Highlight gears within user's preferred cadence ranges
     - _Requirements: 3.1, 3.2, 3.5_
 
-  - [ ] 4.4 Write property tests for cadence calculations
+  - [x] 4.4 Write property tests for cadence calculations
     - **Property 10: User Cadence Precedence**
     - **Validates: Requirements 3.2**
     - **Property 13: Cadence Table Completeness**
     - **Validates: Requirements 3.5**
 
-  - [ ] 4.5 Create power calculator tool
+  - [x] 4.5 Create power calculator tool
     - Implement power calculations accounting for weight, gradient, wind resistance, and speed
     - Add validation for extreme power requirements
     - Handle user-provided power values with precedence over calculations
     - _Requirements: 5.1, 5.2, 5.4, 5.5_
 
-  - [ ] 4.6 Write property tests for power calculations
+  - [x] 4.6 Write property tests for power calculations
     - **Property 20: Power Calculation Completeness**
     - **Validates: Requirements 5.2**
     - **Property 22: User Power Precedence**
     - **Validates: Requirements 5.4**
 
-- [ ] 5. Checkpoint - Ensure all calculation tools are working
+- [x] 5. Checkpoint - Ensure all calculation tools are working
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Implement rider categorization and component optimization
