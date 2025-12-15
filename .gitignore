@@ -249,11 +249,9 @@ $RECYCLE.BIN/
 secrets/
 credentials/
 
-# Database files
-*.db
-*.sqlite
-*.sqlite3
-bike_builder.db
+# Database files (PostgreSQL dumps, etc.)
+*.sql
+*.dump
 
 # Log files
 *.log
@@ -300,3 +298,55 @@ htmlcov/
 build/
 dist/
 *.egg-info/
+# Terraform - Comprehensive exclusion of sensitive files
+# State files (contain sensitive data like passwords, IPs, etc.)
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfstate.backup
+terraform/.terraform.tfstate.lock.info
+
+# Variable files (may contain sensitive configuration)
+terraform/*.tfvars
+terraform/*.tfvars.json
+terraform/terraform.tfvars
+terraform/terraform.tfvars.json
+
+# Plan files (may contain sensitive data)
+terraform/*.tfplan
+terraform/*tfplan*
+terraform/plan
+terraform/plan.*
+
+# Terraform directories and lock files
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+
+# Override files (may contain local sensitive overrides)
+terraform/override.tf
+terraform/override.tf.json
+terraform/*_override.tf
+terraform/*_override.tf.json
+
+# Terraform logs and crash files
+terraform/crash.log
+terraform/crash.*.log
+terraform/*.log
+
+# Terraform CLI configuration files
+terraform/.terraformrc
+terraform/terraform.rc
+
+# Terraform backend configuration (may contain sensitive backend info)
+terraform/backend.tf
+terraform/backend.hcl
+
+# Any terraform directories in subdirectories
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+**/*.tfplan
+
+# Environment backups (may contain sensitive data)
+.env.backup.*
+.env.*

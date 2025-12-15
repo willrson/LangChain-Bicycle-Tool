@@ -11,9 +11,9 @@ def test_config_initialization():
     config = BikeBuilderConfig()
     
     assert config.langsmith.project_name == "bike-builder"
-    assert config.llm.provider == "openai"
-    assert config.llm.model_name == "gpt-4"
-    assert config.database.sqlite_path == "bike_builder.db"
+    assert config.llm.model_name == "gpt-4o-mini"
+    assert config.database.port == 5432
+    assert config.database.ssl_mode == "require"
 
 
 def test_tool_registry():

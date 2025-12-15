@@ -1,0 +1,42 @@
+# Terraform files to ignore
+
+# State files (contain sensitive data like passwords, IPs, etc.)
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+.terraform.tfstate.lock.info
+
+# Variable files (may contain sensitive configuration)
+*.tfvars
+*.tfvars.json
+terraform.tfvars
+terraform.tfvars.json
+
+# Plan files (may contain sensitive data)
+*.tfplan
+*tfplan*
+plan
+plan.*
+
+# Terraform directories and lock files
+.terraform/
+.terraform.lock.hcl
+
+# Override files (may contain local sensitive overrides)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform logs and crash files
+crash.log
+crash.*.log
+*.log
+
+# Terraform CLI configuration files
+.terraformrc
+terraform.rc
+
+# Terraform backend configuration (may contain sensitive backend info)
+backend.tf
+backend.hcl

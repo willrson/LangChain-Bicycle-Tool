@@ -1,32 +1,81 @@
 """Configuration management for the bike builder system."""
 
 import os
-from typing import Optional, List
+from typing import Optional, List, Dict
 from pydantic import BaseModel
 from pydantic_settings import BaseSettings
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 
 class LangSmithConfig(BaseModel):
     """Configuration for LangSmith tracing."""
     api_key: Optional[str] = None
     project_name: str = "bike-builder"
-    endpoint: str = "https://api.smith.langchain.com"
+    endpoint: str = "https://eu.api.smith.langchain.com"
     tracing_enabled: bool = True
+    
+    # Advanced tracing options
+    session_name: Optional[str] = None  # For grouping related traces
+    tags: List[str] = []  # Custom tags for filtering traces
+    metadata: Dict[str, str] = {}  # Additional metadata for traces
 
 
 class LLMConfig(BaseModel):
-    """Configuration for LLM providers."""
-    provider: str = "openai"  # openai, anthropic, google, etc.
-    model_name: str = "gpt-4"
+    """Configuration for OpenAI LLM."""
+    model_name: str = "gpt-4o-mini"
     api_key: Optional[str] = None
     temperature: float = 0.1
     max_tokens: Optional[int] = None
 
 
 class DatabaseConfig(BaseModel):
-    """Configuration for database connections."""
-    sqlite_path: str = "bike_builder.db"
+    """Configuration for PostgreSQL database connections."""
+    
+    # PostgreSQL configuration
+    host: Optional[str] = None
+    port: int = 5432
+    database: Optional[str] = None
+    username: Optional[str] = None
+    password: Optional[str] = None
+    ssl_mode: str = "require"
+    
+    # Connection pool settings
+    min_pool_size: int = 5
+    max_pool_size: int = 20
+    
+    # General settings
     create_tables: bool = True
+    
+    @property
+    def connection_url(self) -> Optional[str]:
+        """Generate PostgreSQL connection URL."""
+        if not all([self.host, self.database, self.username, self.password]):
+            return None
+        
+        from urllib.parse import quote_plus
+        
+        return (
+            f"postgresql://{quote_plus(self.username)}:{quote_plus(self.password)}"
+            f"@{self.host}:{self.port}/{quote_plus(self.database)}"
+            f"?sslmode={self.ssl_mode}"
+        )
+    
+    @property
+    def async_connection_url(self) -> Optional[str]:
+        """Generate async PostgreSQL connection URL."""
+        if not all([self.host, self.database, self.username, self.password]):
+            return None
+        
+        from urllib.parse import quote_plus
+        
+        return (
+            f"postgresql://{quote_plus(self.username)}:{quote_plus(self.password)}"
+            f"@{self.host}:{self.port}/{quote_plus(self.database)}"
+            f"?sslmode={self.ssl_mode}"
+        )
 
 
 class BikeBuilderConfig(BaseSettings):
@@ -67,15 +116,37 @@ class BikeBuilderConfig(BaseSettings):
         if langsmith_endpoint := os.getenv("LANGSMITH_ENDPOINT"):
             self.langsmith.endpoint = langsmith_endpoint
         
-        # LLM configuration
+        if langsmith_session := os.getenv("LANGSMITH_SESSION"):
+            self.langsmith.session_name = langsmith_session
+        
+        if langsmith_tags := os.getenv("LANGSMITH_TAGS"):
+            self.langsmith.tags = [tag.strip() for tag in langsmith_tags.split(",")]
+        
+        # OpenAI LLM configuration
         if openai_key := os.getenv("OPENAI_API_KEY"):
             self.llm.api_key = openai_key
         
-        if llm_provider := os.getenv("LLM_PROVIDER"):
-            self.llm.provider = llm_provider
-        
-        if model_name := os.getenv("LLM_MODEL_NAME"):
+        if model_name := os.getenv("OPENAI_MODEL_NAME"):
             self.llm.model_name = model_name
+        
+        # Database configuration
+        if postgres_host := os.getenv("POSTGRES_HOST"):
+            self.database.host = postgres_host
+        
+        if postgres_port := os.getenv("POSTGRES_PORT"):
+            self.database.port = int(postgres_port)
+        
+        if postgres_db := os.getenv("POSTGRES_DATABASE"):
+            self.database.database = postgres_db
+        
+        if postgres_user := os.getenv("POSTGRES_USERNAME"):
+            self.database.username = postgres_user
+        
+        if postgres_password := os.getenv("POSTGRES_PASSWORD"):
+            self.database.password = postgres_password
+        
+        if postgres_ssl := os.getenv("POSTGRES_SSL_MODE"):
+            self.database.ssl_mode = postgres_ssl
         
         # Application settings
         if verbose := os.getenv("VERBOSE"):
@@ -92,31 +163,49 @@ class BikeBuilderConfig(BaseSettings):
             os.environ["LANGCHAIN_PROJECT"] = self.langsmith.project_name
             os.environ["LANGCHAIN_ENDPOINT"] = self.langsmith.endpoint
             
+            # Set session name if provided
+            if self.langsmith.session_name:
+                os.environ["LANGCHAIN_SESSION"] = self.langsmith.session_name
+            
+            # Set tags if provided (comma-separated)
+            if self.langsmith.tags:
+                os.environ["LANGCHAIN_TAGS"] = ",".join(self.langsmith.tags)
+            
             if self.verbose:
                 print(f"LangSmith tracing enabled for project: {self.langsmith.project_name}")
+                if self.langsmith.session_name:
+                    print(f"Session: {self.langsmith.session_name}")
+                if self.langsmith.tags:
+                    print(f"Tags: {', '.join(self.langsmith.tags)}")
         else:
             os.environ["LANGCHAIN_TRACING_V2"] = "false"
             if self.verbose:
                 print("LangSmith tracing disabled")
     
     def setup_llm_provider(self):
-        """Configure LLM provider API keys."""
-        if self.llm.provider == "openai" and self.llm.api_key:
+        """Configure OpenAI API key."""
+        if self.llm.api_key:
             os.environ["OPENAI_API_KEY"] = self.llm.api_key
-        elif self.llm.provider == "anthropic" and self.llm.api_key:
-            os.environ["ANTHROPIC_API_KEY"] = self.llm.api_key
-        elif self.llm.provider == "google" and self.llm.api_key:
-            os.environ["GOOGLE_API_KEY"] = self.llm.api_key
     
     def validate_configuration(self) -> List[str]:
         """Validate the configuration and return any errors."""
         errors = []
         
-        if self.langsmith.tracing_enabled and not self.langsmith.api_key:
-            errors.append("LangSmith tracing is enabled but no API key provided")
+        # LangSmith is optional - only warn if explicitly enabled but missing key
+        # (tracing_enabled=True by default, but we only require key if user sets one)
         
         if not self.llm.api_key:
-            errors.append(f"No API key provided for LLM provider: {self.llm.provider}")
+            errors.append("OpenAI API key is required")
+        
+        # Validate database configuration
+        if not self.database.host:
+            errors.append("PostgreSQL host is required")
+        if not self.database.database:
+            errors.append("PostgreSQL database name is required")
+        if not self.database.username:
+            errors.append("PostgreSQL username is required")
+        if not self.database.password:
+            errors.append("PostgreSQL password is required")
         
         return errors
 

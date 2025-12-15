@@ -3,12 +3,12 @@
 import asyncio
 import sys
 from typing import Optional
-from langchain_openai import ChatOpenAI
 
 from .config import BikeBuilderConfig, config
 from .agents.base import BikeBuilderAgent
 from .database.base import ComponentRepository
 from .tools.base import ToolRegistry
+from .llm_factory import create_llm
 
 
 async def initialize_system(config: BikeBuilderConfig) -> tuple[BikeBuilderAgent, ComponentRepository, ToolRegistry]:
@@ -27,12 +27,8 @@ async def initialize_system(config: BikeBuilderConfig) -> tuple[BikeBuilderAgent
     config.setup_langsmith()
     config.setup_llm_provider()
     
-    # Initialize LLM
-    llm = ChatOpenAI(
-        model=config.llm.model_name,
-        temperature=config.llm.temperature,
-        max_tokens=config.llm.max_tokens
-    )
+    # Initialize LLM using factory
+    llm = create_llm(config.llm)
     
     # Initialize components
     agent = BikeBuilderAgent(llm=llm, config=config)
@@ -44,9 +40,8 @@ async def initialize_system(config: BikeBuilderConfig) -> tuple[BikeBuilderAgent
     
     if config.verbose:
         print("Bike Builder system initialized successfully")
-        print(f"LLM Provider: {config.llm.provider}")
-        print(f"Model: {config.llm.model_name}")
-        print(f"Database: {config.database.sqlite_path}")
+        print(f"OpenAI Model: {config.llm.model_name}")
+        print(f"Database: PostgreSQL")
     
     return agent, repository, tool_registry
 
