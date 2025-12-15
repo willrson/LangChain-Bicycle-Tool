@@ -7,8 +7,8 @@
   - Configure LangSmith tracing and API keys
   - _Requirements: 9.1, 10.1, 17.1_
 
-- [ ] 2. Implement core data models and validation
-  - [ ] 2.1 Create Pydantic models for bike components and specifications
+- [x] 2. Implement core data models and validation
+  - [x] 2.1 Create Pydantic models for bike components and specifications
     - Write Component, ComponentCategory, and BikeSpecification models
     - Implement UserRequirements model with rider categories and target speeds
     - Add validation for required fields and data types
@@ -18,7 +18,7 @@
     - **Property 3: Input Validation**
     - **Validates: Requirements 1.4**
 
-  - [ ] 2.3 Implement rider categorization enum and logic
+  - [x] 2.3 Implement rider categorization enum and logic
     - Create RiderCategory enum (Sprinter, Pursuiter, Time Triallist, Climber, Rouleur)
     - Add category-specific priority mappings
     - _Requirements: 1A.1, 1A.5_
