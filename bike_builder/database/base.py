@@ -214,6 +214,139 @@ class ComponentRepository(BaseRepository):
         
         return components
     
+    async def get_component_by_id(self, component_id: str) -> Optional[Dict[str, Any]]:
+        """Get a specific component by ID."""
+        query = "SELECT * FROM components WHERE id = ?"
+        row = await self.db.fetchone(query, (component_id,))
+        
+        if row:
+            component = dict(row)
+            component["specifications"] = json.loads(component["specifications"] or "{}")
+            component["compatibility_ids"] = json.loads(component["compatibility_ids"] or "[]")
+            return component
+        
+        return None
+    
+    async def search_components(
+        self, 
+        category: Optional[str] = None,
+        manufacturer: Optional[str] = None,
+        max_price: Optional[float] = None,
+        max_weight: Optional[float] = None,
+        min_efficiency: Optional[float] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Search components with various filters.
+        
+        Args:
+            category: Component category to filter by
+            manufacturer: Manufacturer to filter by
+            max_price: Maximum price filter
+            max_weight: Maximum weight filter (in grams)
+            min_efficiency: Minimum efficiency rating filter
+        
+        Returns:
+            List of matching components
+        """
+        query_parts = ["SELECT * FROM components WHERE 1=1"]
+        params = []
+        
+        if category:
+            query_parts.append("AND category = ?")
+            params.append(category)
+        
+        if manufacturer:
+            query_parts.append("AND manufacturer = ?")
+            params.append(manufacturer)
+        
+        if max_price is not None:
+            query_parts.append("AND (price IS NULL OR price <= ?)")
+            params.append(max_price)
+        
+        if max_weight is not None:
+            query_parts.append("AND (weight IS NULL OR weight <= ?)")
+            params.append(max_weight)
+        
+        if min_efficiency is not None:
+            query_parts.append("AND (efficiency_rating IS NULL OR efficiency_rating >= ?)")
+            params.append(min_efficiency)
+        
+        query_parts.append("ORDER BY name")
+        query = " ".join(query_parts)
+        
+        rows = await self.db.fetchall(query, tuple(params))
+        
+        components = []
+        for row in rows:
+            component = dict(row)
+            component["specifications"] = json.loads(component["specifications"] or "{}")
+            component["compatibility_ids"] = json.loads(component["compatibility_ids"] or "[]")
+            components.append(component)
+        
+        return components
+    
+    async def get_compatible_components(
+        self, 
+        component_id: str,
+        target_category: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Get all components compatible with the given component.
+        
+        Args:
+            component_id: ID of the component to find compatibility for
+            target_category: Optional category filter for compatible components
+        
+        Returns:
+            List of compatible components with compatibility info
+        """
+        # Query for officially compatible components
+        official_query = """
+            SELECT c.*, oc.is_compatible, 1.0 as confidence_score, 'official' as source
+            FROM components c
+            JOIN official_compatibility oc ON 
+                (oc.component_a_id = ? AND oc.component_b_id = c.id) OR
+                (oc.component_b_id = ? AND oc.component_a_id = c.id)
+            WHERE oc.is_compatible = true
+        """
+        
+        if target_category:
+            official_query += " AND c.category = ?"
+            params = (component_id, component_id, target_category)
+        else:
+            params = (component_id, component_id)
+        
+        official_results = await self.db.fetchall(official_query, params)
+        
+        # Query for undocumented compatible components
+        undoc_query = """
+            SELECT c.*, uc.is_compatible, uc.confidence_score, 'undocumented' as source
+            FROM components c
+            JOIN undocumented_compatibility uc ON 
+                (uc.component_a_id = ? AND uc.component_b_id = c.id) OR
+                (uc.component_b_id = ? AND uc.component_a_id = c.id)
+            WHERE uc.is_compatible = true
+        """
+        
+        if target_category:
+            undoc_query += " AND c.category = ?"
+            params = (component_id, component_id, target_category)
+        else:
+            params = (component_id, component_id)
+        
+        undoc_results = await self.db.fetchall(undoc_query, params)
+        
+        # Combine and process results
+        all_results = []
+        
+        for row in official_results + undoc_results:
+            component = dict(row)
+            component["specifications"] = json.loads(component["specifications"] or "{}")
+            component["compatibility_ids"] = json.loads(component["compatibility_ids"] or "[]")
+            all_results.append(component)
+        
+        return all_results
+    
     async def check_compatibility(
         self, 
         component_a_id: str, 
@@ -262,3 +395,21 @@ class ComponentRepository(BaseRepository):
         
         # No compatibility data found
         return None, None, "unknown"
+    
+    async def get_manufacturers(self) -> List[str]:
+        """Get list of all manufacturers in the database."""
+        query = "SELECT DISTINCT manufacturer FROM components ORDER BY manufacturer"
+        rows = await self.db.fetchall(query)
+        return [row["manufacturer"] for row in rows]
+    
+    async def get_categories(self) -> List[str]:
+        """Get list of all component categories in the database."""
+        query = "SELECT DISTINCT category FROM components ORDER BY category"
+        rows = await self.db.fetchall(query)
+        return [row["category"] for row in rows]
+    
+    async def validate_component_exists(self, component_id: str) -> bool:
+        """Check if a component exists in the database."""
+        query = "SELECT 1 FROM components WHERE id = ? LIMIT 1"
+        result = await self.db.fetchone(query, (component_id,))
+        return result is not None
