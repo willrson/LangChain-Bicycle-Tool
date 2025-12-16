@@ -10,8 +10,8 @@ from ..models.rider_categorization import RiderCategorizer, RiderCategoryPriorit
 
 class RiderCategorizationInput(ToolInput):
     """Input schema for rider categorization."""
-    terrain_type: str = Field(..., description="Description of typical terrain")
-    riding_style: str = Field(..., description="Description of riding style")
+    terrain_type: str = Field(default="mixed terrain", description="Description of typical terrain")
+    riding_style: str = Field(default="general cycling", description="Description of riding style")
     peak_gradient: Optional[float] = Field(None, description="Peak gradient as percentage", ge=0, le=100)
     target_speeds: Optional[list] = Field(None, description="List of target speeds in kph")
     efficiency_priority: float = Field(0.5, description="Priority weight for efficiency (0.0-1.0)", ge=0, le=1)

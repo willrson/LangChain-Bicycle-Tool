@@ -1,0 +1,33 @@
+{
+  "dependencies": [
+    "."
+  ],
+  "graphs": {
+    "bike_builder": {
+      "path": "langgraph_studio_app:graph",
+      "title": "Bike Builder with Interactive Clarification",
+      "description": "AI-powered bike specification generator that asks clarifying questions to resolve conflicts and missing requirements. Perfect for ultra triathlon, racing, commuting, and mountain biking scenarios.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "user_input": {
+            "type": "string",
+            "title": "Bike Requirements",
+            "description": "Describe what kind of bike you need. Can be vague - the system will ask clarifying questions!",
+            "examples": [
+              "I need a bike for racing",
+              "I want something for steep hills", 
+              "I had a conflict between aerodynamic and racing priorities for comfort as I am an ultra trialist",
+              "Need a bike for commuting in the city",
+              "Looking for a mountain bike under $2000",
+              "I'm 70kg and need something fast for time trials"
+            ]
+          }
+        },
+        "required": ["user_input"]
+      }
+    }
+  },
+  "env": ".env",
+  "python_version": "3.11"
+}

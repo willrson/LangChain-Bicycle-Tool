@@ -25,7 +25,9 @@ class ComponentOptimizationInput(ToolInput):
             ComponentCategory.CASSETTE,
             ComponentCategory.CHAIN,
             ComponentCategory.DERAILLEUR,
-            ComponentCategory.WHEELS
+            ComponentCategory.WHEELS,
+            ComponentCategory.TIRES,
+            ComponentCategory.BRAKES
         ],
         description="Required component categories"
     )

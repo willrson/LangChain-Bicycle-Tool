@@ -42,29 +42,35 @@ class BaseAgent(ABC):
 class BikeBuilderAgent(BaseAgent):
     """Main orchestrator agent for bike specification generation."""
     
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .graph import BikeBuilderGraph
+        self.graph = BikeBuilderGraph(self.llm, self.config, self.callbacks)
+    
     @property
     def name(self) -> str:
         return "BikeBuilderAgent"
     
     async def process(self, state: BikeBuilderState) -> BikeBuilderState:
-        """Main processing logic - to be implemented in later tasks."""
-        self.log("Processing bike specification request")
-        # Implementation will be added in subsequent tasks
-        return state
+        """Process the current state through the LangGraph state machine."""
+        self.log("Processing bike specification request through state machine")
+        return await self.graph.run(state["user_input"])
     
     async def generate_specification(self, user_input: str) -> Dict[str, Any]:
         """Generate a complete bike specification from user input."""
-        from .state import StateManager
+        self.log(f"Generating specification for input: {user_input[:100]}...")
         
-        # Initialize state
-        state = StateManager.initialize_state(user_input)
-        
-        # Process through state machine (to be implemented)
-        final_state = await self.process(state)
+        # Run through the complete state machine
+        final_state = await self.graph.run(user_input)
         
         return {
             "specification": final_state.get("final_specification"),
             "validation_score": final_state.get("validation_score"),
             "errors": final_state.get("errors", []),
-            "warnings": final_state.get("warnings", [])
+            "warnings": final_state.get("warnings", []),
+            "execution_metadata": {
+                "completed_steps": final_state.get("completed_steps", []),
+                "step_timestamps": final_state.get("step_timestamps", {}),
+                "execution_start_time": final_state.get("execution_start_time")
+            }
         }

@@ -40,7 +40,7 @@ class DatabaseConfig(BaseModel):
     database: Optional[str] = None
     username: Optional[str] = None
     password: Optional[str] = None
-    ssl_mode: str = "require"
+    ssl_mode: str = "prefer"
     
     # Connection pool settings
     min_pool_size: int = 5
@@ -60,7 +60,7 @@ class DatabaseConfig(BaseModel):
         return (
             f"postgresql://{quote_plus(self.username)}:{quote_plus(self.password)}"
             f"@{self.host}:{self.port}/{quote_plus(self.database)}"
-            f"?sslmode={self.ssl_mode}"
+            f"?sslmode={self.ssl_mode}&sslcert=&sslkey=&sslrootcert="
         )
     
     @property
@@ -74,7 +74,7 @@ class DatabaseConfig(BaseModel):
         return (
             f"postgresql://{quote_plus(self.username)}:{quote_plus(self.password)}"
             f"@{self.host}:{self.port}/{quote_plus(self.database)}"
-            f"?sslmode={self.ssl_mode}"
+            f"?sslmode={self.ssl_mode}&sslcert=&sslkey=&sslrootcert="
         )
 
 
@@ -93,6 +93,7 @@ class BikeBuilderConfig(BaseSettings):
     # Application settings
     verbose: bool = False
     debug: bool = False
+    interactive: bool = False  # Enable interactive clarification questions
     
     model_config = {
         "env_prefix": "BIKE_BUILDER_",

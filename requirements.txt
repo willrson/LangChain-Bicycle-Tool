@@ -1,8 +1,10 @@
 # LangChain and LangGraph core
-langgraph>=0.2.0
-langchain>=0.3.0
-langchain-core>=0.3.0
-langchain-community>=0.3.0
+langgraph>=1.0.4
+langgraph-cli>=0.4.9  # LangGraph CLI for development and deployment
+langchain>=1.1.0
+langchain-core>=1.2.0
+langchain-community>=0.4.0
+langgraph-api>=0.6.0
 
 # LangSmith for tracing and evaluation
 langsmith>=0.1.0

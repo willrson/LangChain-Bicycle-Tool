@@ -86,7 +86,12 @@ class GearingCalculator(BaseTool[GearingCalculatorInput, GearingCalculatorOutput
         4. Rank cassettes by gear spacing quality
         5. Generate gear ratio table for recommended setup
         """
-        await self.repository.initialize()
+        try:
+            await self.repository.initialize()
+        except Exception as e:
+            # Database connection failed, use fallback calculations
+            notes = [f"Database unavailable, using fallback calculations: {str(e)}"]
+            return self._calculate_fallback_gearing(input_data, notes)
         
         notes = []
         
@@ -204,6 +209,28 @@ class GearingCalculator(BaseTool[GearingCalculatorInput, GearingCalculatorOutput
         
         return gear_ratio
     
+    def _calculate_required_climbing_ratio(self, gradient: float, total_weight: float, 
+                                         cadence: int, target_speed: float, wheel_diameter: float) -> float:
+        """
+        Calculate the required gear ratio for climbing at target speed and cadence.
+        
+        Args:
+            gradient: Gradient as percentage (e.g., 8.0 for 8%)
+            total_weight: Total weight (rider + bike) in kg
+            cadence: Target climbing cadence in RPM
+            target_speed: Target climbing speed in kph
+            wheel_diameter: Wheel diameter in meters
+            
+        Returns:
+            Required gear ratio for climbing
+        """
+        # Calculate gear ratio needed for target speed at target cadence
+        required_ratio = self._calculate_required_gear_ratio(
+            target_speed, cadence, wheel_diameter
+        )
+        
+        return required_ratio
+    
     def _determine_chainring_size(self, power_output: float, required_ratio: float) -> int:
         """
         Determine optimal chainring size based on power output and required gear ratio.
@@ -262,7 +289,12 @@ class GearingCalculator(BaseTool[GearingCalculatorInput, GearingCalculatorOutput
             ORDER BY name
         """
         
-        cassette_rows = await self.repository.db.fetchall(query)
+        try:
+            cassette_rows = await self.repository.db.fetchall(query)
+        except Exception as e:
+            notes.append(f"Database query failed: {str(e)}")
+            return self._calculate_fallback_gearing(input_data, notes)
+            
         suitable_cassettes = []
         
         for row in cassette_rows:
@@ -333,7 +365,12 @@ class GearingCalculator(BaseTool[GearingCalculatorInput, GearingCalculatorOutput
             ORDER BY name
         """
         
-        cassette_rows = await self.repository.db.fetchall(query)
+        try:
+            cassette_rows = await self.repository.db.fetchall(query)
+        except Exception as e:
+            # If database fails here too, return empty list
+            return []
+            
         fallback_cassettes = []
         
         for row in cassette_rows:
@@ -548,3 +585,101 @@ class GearingCalculator(BaseTool[GearingCalculatorInput, GearingCalculatorOutput
     def validate_input(self, input_data: Dict[str, Any]) -> GearingCalculatorInput:
         """Validate and parse input data."""
         return GearingCalculatorInput(**input_data)
+    def _calculate_fallback_gearing(self, input_data: GearingCalculatorInput, notes: List[str]) -> GearingCalculatorOutput:
+        """
+        Calculate gearing using fallback logic when database is unavailable.
+        
+        Uses standard cassette configurations and common chainring sizes.
+        """
+        # Calculate required climbing ratio
+        climbing_power = self._calculate_climbing_power(
+            input_data.rider_weight + input_data.bike_weight,
+            input_data.peak_gradient,
+            input_data.target_speed
+        )
+        
+        # Determine chainring size based on rider type and power
+        if input_data.power_output > 300:
+            chainring_size = 52  # Strong rider
+        elif input_data.power_output > 200:
+            chainring_size = 50  # Average rider
+        else:
+            chainring_size = 48  # Recreational rider
+        
+        # Calculate required climbing ratio
+        required_climbing_ratio = self._calculate_required_climbing_ratio(
+            input_data.peak_gradient,
+            input_data.rider_weight + input_data.bike_weight,
+            input_data.climbing_cadence or input_data.optimal_cadence,
+            input_data.target_speed,
+            input_data.wheel_diameter
+        )
+        
+        # Create fallback cassette recommendations
+        fallback_cassettes = [
+            CassetteRecommendation(
+                component_id="fallback_11_28",
+                name="11-28T Cassette (Standard)",
+                manufacturer="Generic",
+                teeth_range="11-28T",
+                cogs=[11, 12, 13, 14, 15, 16, 17, 19, 21, 24, 28],
+                largest_cog=28,
+                smallest_cog=11,
+                gear_spacing_score=0.8,
+                meets_climbing_requirement=(chainring_size / 28) <= required_climbing_ratio * 1.1,
+                climbing_gear_ratio=chainring_size / 28
+            ),
+            CassetteRecommendation(
+                component_id="fallback_11_32",
+                name="11-32T Cassette (Wide Range)",
+                manufacturer="Generic", 
+                teeth_range="11-32T",
+                cogs=[11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 32],
+                largest_cog=32,
+                smallest_cog=11,
+                gear_spacing_score=0.75,
+                meets_climbing_requirement=(chainring_size / 32) <= required_climbing_ratio * 1.1,
+                climbing_gear_ratio=chainring_size / 32
+            ),
+            CassetteRecommendation(
+                component_id="fallback_11_36",
+                name="11-36T Cassette (Climbing)",
+                manufacturer="Generic",
+                teeth_range="11-36T", 
+                cogs=[11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 32, 36],
+                largest_cog=36,
+                smallest_cog=11,
+                gear_spacing_score=0.7,
+                meets_climbing_requirement=(chainring_size / 36) <= required_climbing_ratio * 1.1,
+                climbing_gear_ratio=chainring_size / 36
+            )
+        ]
+        
+        # Select best cassette (prioritize meeting climbing requirement)
+        suitable_cassettes = [c for c in fallback_cassettes if c.meets_climbing_requirement]
+        if not suitable_cassettes:
+            suitable_cassettes = fallback_cassettes  # Use all if none meet requirement
+        
+        # Sort by gear spacing score
+        suitable_cassettes.sort(key=lambda x: x.gear_spacing_score, reverse=True)
+        
+        # Generate gear ratios for the best cassette
+        best_cassette = suitable_cassettes[0]
+        gear_ratios = self._generate_gear_ratios(
+            chainring_size,
+            best_cassette.cogs,
+            input_data.wheel_diameter,
+            input_data.target_speed
+        )
+        
+        notes.append(f"Using fallback gearing calculations")
+        notes.append(f"Recommended chainring: {chainring_size}T")
+        notes.append(f"Required climbing ratio: {required_climbing_ratio:.2f}")
+        
+        return GearingCalculatorOutput(
+            required_climbing_ratio=required_climbing_ratio,
+            recommended_cassettes=suitable_cassettes,
+            gear_ratios=gear_ratios,
+            chainring_size=chainring_size,
+            calculation_notes=notes
+        )
